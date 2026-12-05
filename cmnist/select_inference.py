@@ -33,7 +33,7 @@ import time
 import numpy as np
 import torch
 
-from common import (MIN_GROUP_FRACTION, NOISES, RESULTS_DIR, SELECTION_SEEDS,
+from common import (MIN_GROUP_FRACTION, NOISES, RESULTS_DIR, SELECTION_SEEDS, setting_name,
                     get_device, make_data, predict, train_fishr)
 from grid_io import check_ref_matches, file_lock, load_ref, upsert_rows
 import splits
@@ -98,7 +98,7 @@ def run_seed(noise, seed, candidates, device, mnist_root, hp_override):
         groupings = [base_grouping] + [o["split"][is_val] for o in results
                                        if o["method"] == r["method"]]
         rows.append({
-            "setting": "noise=%.2f" % noise, "seed": seed, "method": r["method"],
+            "setting": setting_name(noise), "seed": seed, "method": r["method"],
             "n_steps": r["n_steps"], "lr": r["lr"],
             "min_group_fraction": round(r["min_group_fraction"], 4),
             "eligible": int(r["min_group_fraction"] >= MIN_GROUP_FRACTION),

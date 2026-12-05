@@ -11,7 +11,7 @@ conda activate taac-fishr-ei
 python cmnist/reference.py            # 1. ERM de referência -> data/cmnist/ref_{ruído}_{seed}.npz (39 modelos)
 python cmnist/select_inference.py     # 2. escolhe passos e lr do EIIL e do Fishr-EI -> results/cmnist/inference_hparams.json
 python cmnist/run_grid.py             # 3. grelha 5 x 3 x 10 -> results/raw/cmnist.csv
-python cmnist/xai.py                  # 4. contrafactual de cor e árvore substituta -> results/cmnist/xai.csv
+python cmnist/xai.py                  # 4. contrafactual de cor e árvore substituta -> results/cmnist/xai.csv e results/xai/cmnist_xai.csv
 python cmnist/figures.py              # 5. figuras e tabela -> results/figures/cmnist_*
 ```
 
@@ -40,10 +40,14 @@ Smoke test rápido (segundos, resultados sem significado):
   EIIL). Treino 0.869 / teste 0.155 a ruído 0.25, seed 0 (artigo: 86.4 / 14.0).
 - **EIIL**: reimplementado em `splits.py` igual a `split_data_opt` do repo `ecreager/eiil`
   (maximiza a penalização IRMv1 com o ERM fixo; a derivada em relação à escala sai em forma fechada).
-- **Pureza da partição**: contra os grupos *cor concorda / discorda da etiqueta* (coluna `group` do
-  .npz), que são a divisão ideal para a invariância; não contra os dois ambientes do benchmark, que
-  diferem só no ruído de cor (0.2 vs 0.1) e são quase indistinguíveis exemplo a exemplo. Medida nos
-  exemplos de treino. Função `partition_purity` do `shared/fishr_ei.py`.
+- **Pureza da partição**: `partition_purity(divisão, true_env)` do `shared/fishr_ei.py`, nos exemplos de
+  treino, como no resto do grupo (coluna `partition_purity` de `results/raw/cmnist.csv`). Atenção: no
+  CMNIST os dois ambientes do benchmark diferem só no ruído de cor (0.2 vs 0.1) e são quase
+  indistinguíveis exemplo a exemplo, por isso qualquer divisão inferida fica perto de 0.5–0.55 nesta
+  medida. A pureza contra os grupos *cor concorda / discorda da etiqueta* (a divisão ideal para a
+  invariância) está em `results/cmnist/split_stats.csv` (`purity_color_group`) e na figura
+  `cmnist_purity_color_vs_noise`. `cmnist/migrate_common_format.py` converteu a grelha já corrida para
+  esta definição e para `setting` numérico (0.05 / 0.1 / 0.25), sem voltar a treinar.
 - **Colapso**: divisão com menos de 5% do treino num grupo. Treina-se e reporta-se na mesma, marcada em
   `results/cmnist/split_stats.csv`; não se remove a seed.
 
