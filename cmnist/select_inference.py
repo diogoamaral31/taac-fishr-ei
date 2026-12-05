@@ -35,7 +35,7 @@ import torch
 
 from common import (MIN_GROUP_FRACTION, NOISES, RESULTS_DIR, SELECTION_SEEDS,
                     get_device, make_data, predict, train_fishr)
-from grid_io import check_ref_matches, load_ref, upsert_rows
+from grid_io import check_ref_matches, file_lock, load_ref, upsert_rows
 import splits
 
 HP_JSON = RESULTS_DIR / "inference_hparams.json"
@@ -165,13 +165,16 @@ def main():
             upsert_rows(SELECTION_CSV, rows, ("setting", "seed", "method", "n_steps", "lr"),
                         SELECTION_FIELDS)
         tag = "%.2f" % noise
-        chosen.setdefault(tag, {})
-        for method in methods:
-            choice = choose(rows, method)
-            chosen[tag][method] = choice
-            print("ruído %s %s -> %s" % (tag, method, choice), flush=True)
         HP_JSON.parent.mkdir(parents=True, exist_ok=True)
-        HP_JSON.write_text(json.dumps(chosen, indent=2), encoding="utf-8")
+        with file_lock(HP_JSON):
+            # reler dentro do lock: outro processo (outro ruído) pode ter escrito
+            chosen = load_hparams()
+            chosen.setdefault(tag, {})
+            for method in methods:
+                choice = choose(rows, method)
+                chosen[tag][method] = choice
+                print("ruído %s %s -> %s" % (tag, method, choice), flush=True)
+            HP_JSON.write_text(json.dumps(chosen, indent=2), encoding="utf-8")
     print("escrito", HP_JSON)
 
 
