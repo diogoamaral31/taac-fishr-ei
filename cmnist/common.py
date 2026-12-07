@@ -51,7 +51,13 @@ FISHR_HP = dict(
 
 
 def setting_name(noise):
-    return "noise=%.2f" % noise
+    """setting no formato comum do grupo: o ruído como número simples (0.05, 0.1, 0.25)."""
+    return "%g" % float(noise)
+
+
+def parse_setting(setting):
+    """Ruído a partir do setting; aceita também o formato antigo "noise=0.05"."""
+    return float(str(setting).split("=")[-1])
 
 
 def ref_path(noise, seed):

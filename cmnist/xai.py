@@ -9,6 +9,7 @@
 
 Saídas:
   results/cmnist/xai.csv                uma linha por (divisão, ruído, seed)
+  results/xai/cmnist_xai.csv            a mesma tabela, na pasta que o notebook final lê
   results/figures/cmnist_xai_table.md   médias com IC a 95% e raiz mais frequente
 """
 import argparse
@@ -18,11 +19,13 @@ import numpy as np
 from scipy import stats
 from sklearn.tree import DecisionTreeClassifier
 
-from common import DATA_DIR, ROOT, RESULTS_DIR, SPLITS
-from grid_io import upsert_rows
+import csv
+
+from common import DATA_DIR, ROOT, RESULTS_DIR, SPLITS, parse_setting, setting_name
 
 PRED_DIR = DATA_DIR / "preds"
 XAI_CSV = RESULTS_DIR / "xai.csv"
+SHARED_XAI_CSV = ROOT / "results" / "xai" / "cmnist_xai.csv"
 XAI_FIELDS = ["method", "setting", "seed", "cf_flip_rate", "tree_fidelity", "tree_root",
               "importance_color", "importance_digit_lt5"]
 FEATURES = ("cor", "digito<5")
@@ -56,15 +59,21 @@ def main():
     for path in sorted(PRED_DIR.glob("*.npz")):
         noise, seed, method = path.stem.split("_", 2)
         with np.load(path) as npz:
-            rows.append({"method": method, "setting": "noise=%s" % noise,
-                         "seed": int(seed), **analyse(npz)})
+            rows.append({"dataset": "cmnist", "method": method,
+                         "setting": setting_name(noise), "seed": int(seed), **analyse(npz)})
     if not rows:
         raise SystemExit("sem predições em %s; correr run_grid.py primeiro" % PRED_DIR)
-    upsert_rows(XAI_CSV, rows, ("method", "setting", "seed"), XAI_FIELDS)
+    rows.sort(key=lambda r: (parse_setting(r["setting"]), SPLITS.index(r["method"]), r["seed"]))
+    for out_csv in (XAI_CSV, SHARED_XAI_CSV):
+        out_csv.parent.mkdir(parents=True, exist_ok=True)
+        with out_csv.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=["dataset"] + XAI_FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
 
     lines = ["| ruído | divisão | n | troca de predição com cor trocada | fidelidade da árvore | raiz |",
              "|---|---|---|---|---|---|"]
-    for setting in sorted({r["setting"] for r in rows}):
+    for setting in sorted({r["setting"] for r in rows}, key=parse_setting):
         for method in SPLITS:
             cell = [r for r in rows if r["setting"] == setting and r["method"] == method]
             if not cell:
@@ -73,14 +82,14 @@ def main():
             fid, fid_h = mean_ci([r["tree_fidelity"] for r in cell])
             roots = Counter(r["tree_root"] for r in cell).most_common(1)[0]
             lines.append("| %s | %s | %d | %.3f ± %.3f | %.3f ± %.3f | %s (%d/%d) |" % (
-                setting.split("=")[1], method, len(cell), flip, flip_h, fid, fid_h,
+                "%.2f" % parse_setting(setting), method, len(cell), flip, flip_h, fid, fid_h,
                 roots[0], roots[1], len(cell)))
     out = ROOT / "results" / "figures" / "cmnist_xai_table.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("Colored MNIST, XAI post-hoc (média ± meia-largura do IC a 95%)\n\n"
                    + "\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
-    print("escrito", XAI_CSV, "e", out)
+    print("escrito", XAI_CSV, SHARED_XAI_CSV, "e", out)
 
 
 if __name__ == "__main__":

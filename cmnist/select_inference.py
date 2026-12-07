@@ -33,9 +33,9 @@ import time
 import numpy as np
 import torch
 
-from common import (MIN_GROUP_FRACTION, NOISES, RESULTS_DIR, SELECTION_SEEDS,
+from common import (MIN_GROUP_FRACTION, NOISES, RESULTS_DIR, SELECTION_SEEDS, setting_name,
                     get_device, make_data, predict, train_fishr)
-from grid_io import check_ref_matches, load_ref, upsert_rows
+from grid_io import check_ref_matches, file_lock, load_ref, upsert_rows
 import splits
 
 HP_JSON = RESULTS_DIR / "inference_hparams.json"
@@ -98,7 +98,7 @@ def run_seed(noise, seed, candidates, device, mnist_root, hp_override):
         groupings = [base_grouping] + [o["split"][is_val] for o in results
                                        if o["method"] == r["method"]]
         rows.append({
-            "setting": "noise=%.2f" % noise, "seed": seed, "method": r["method"],
+            "setting": setting_name(noise), "seed": seed, "method": r["method"],
             "n_steps": r["n_steps"], "lr": r["lr"],
             "min_group_fraction": round(r["min_group_fraction"], 4),
             "eligible": int(r["min_group_fraction"] >= MIN_GROUP_FRACTION),
@@ -138,8 +138,9 @@ def main():
                         choices=["eiil", "fishr_ei"])
     parser.add_argument("--eiil-steps", type=int, nargs="+", default=[1000, 10000])
     parser.add_argument("--eiil-lrs", type=float, nargs="+", default=[1e-3, 1e-2])
-    parser.add_argument("--fishr-ei-steps", type=int, nargs="+", default=[1000, 5000])
-    parser.add_argument("--fishr-ei-lrs", type=float, nargs="+", default=[1e-3, 1e-2])
+    parser.add_argument("--fishr-ei-steps", type=int, nargs="+", default=[100])
+    # shared/fishr_ei.py ignora o lr (procura combinatória): um só candidato
+    parser.add_argument("--fishr-ei-lrs", type=float, nargs="+", default=[0.0])
     parser.add_argument("--mnist-root", default=None)
     parser.add_argument("--fishr-steps", type=int, default=None, help="só para testes rápidos")
     args = parser.parse_args()
@@ -164,13 +165,16 @@ def main():
             upsert_rows(SELECTION_CSV, rows, ("setting", "seed", "method", "n_steps", "lr"),
                         SELECTION_FIELDS)
         tag = "%.2f" % noise
-        chosen.setdefault(tag, {})
-        for method in methods:
-            choice = choose(rows, method)
-            chosen[tag][method] = choice
-            print("ruído %s %s -> %s" % (tag, method, choice), flush=True)
         HP_JSON.parent.mkdir(parents=True, exist_ok=True)
-        HP_JSON.write_text(json.dumps(chosen, indent=2), encoding="utf-8")
+        with file_lock(HP_JSON):
+            # reler dentro do lock: outro processo (outro ruído) pode ter escrito
+            chosen = load_hparams()
+            chosen.setdefault(tag, {})
+            for method in methods:
+                choice = choose(rows, method)
+                chosen[tag][method] = choice
+                print("ruído %s %s -> %s" % (tag, method, choice), flush=True)
+            HP_JSON.write_text(json.dumps(chosen, indent=2), encoding="utf-8")
     print("escrito", HP_JSON)
 
 
