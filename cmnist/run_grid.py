@@ -5,9 +5,10 @@ true, random, erm_errors, eiil e fishr_ei, treina o Fishr (hiperparâmetros do
 artigo) nos 90% de treino com cada divisão e escreve:
 
   results/raw/cmnist.csv                 formato comum; method = nome da divisão,
-                                         setting = noise=0.05 / 0.10 / 0.25,
-                                         partition_purity contra os grupos
-                                         cor concorda / discorda da etiqueta
+                                         setting = 0.05 / 0.1 / 0.25,
+                                         partition_purity contra o ambiente
+                                         verdadeiro (true_env), como no resto
+                                         do grupo
   results/cmnist/split_stats.csv         tamanhos dos grupos e se colapsou
   results/cmnist/erm_reference.csv       exatidão do ERM de referência (contexto)
   data/cmnist/preds/{ruído}_{seed}_{divisão}.npz
@@ -40,7 +41,8 @@ import splits
 PRED_DIR = DATA_DIR / "preds"
 STATS_CSV = RESULTS_DIR / "split_stats.csv"
 STATS_FIELDS = ["method", "setting", "seed", "n_env0", "n_env1",
-                "min_group_fraction", "collapsed", "inference_n_steps", "inference_lr"]
+                "min_group_fraction", "collapsed", "inference_n_steps", "inference_lr",
+                "purity_true_env", "purity_color_group"]
 ERM_CSV = RESULTS_DIR / "erm_reference.csv"
 
 
@@ -79,7 +81,8 @@ def run_cell(noise, seed, wanted, device, args, done):
         start = time.time()
         split = splits.make_split(name, ref, seed, inference_hp)
         stats = splits.split_stats(split, is_val)
-        purity = splits.partition_purity(split[~is_val], ref["group"][~is_val])
+        purity = splits.partition_purity(split[~is_val], ref["true_env"][~is_val])
+        purity_group = splits.partition_purity(split[~is_val], ref["group"][~is_val])
         env = torch.as_tensor(split, dtype=torch.float32, device=device)
         model, metrics = train_fishr(train["x"][fit], train["y"][fit], env[fit],
                                      test["x"], test["y"], seed=seed, hp=hp_override)
@@ -108,6 +111,7 @@ def run_cell(noise, seed, wanted, device, args, done):
             "min_group_fraction": round(stats["min_group_fraction"], 4),
             "collapsed": int(stats["min_group_fraction"] < MIN_GROUP_FRACTION),
             "inference_n_steps": hp.get("n_steps", ""), "inference_lr": hp.get("lr", ""),
+            "purity_true_env": round(purity, 5), "purity_color_group": round(purity_group, 5),
         }], ("method", "setting", "seed"), STATS_FIELDS)
         flag = "  COLAPSOU" if stats["min_group_fraction"] < MIN_GROUP_FRACTION else ""
         print("%s seed=%d %-10s treino %.3f teste %.3f pureza %.3f (%.0fs)%s" % (
