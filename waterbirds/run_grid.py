@@ -48,7 +48,7 @@ HERE = Path(__file__).resolve().parent
 GRID_CSV, DIAG_CSV, SEL_JSON = HERE / "grid_val.csv", HERE / "diagnostics.csv", HERE / "selected_hparams.json"
 SPLITS = ["true", "random", "erm_errors", "eiil", "fishr_ei"]
 EIIL_CANDIDATES = [(2000, 1e-2), (10000, 1e-3)]       # (passos, lr) da inferência do EIIL
-DEFAULT_LAMBDAS = [1e2, 1e3, 1e4, 1e5, 1e6]           # lambda >= 1e5 já satura (ver README)
+DEFAULT_LAMBDAS = [1e2, 1e3, 1e4, 1e5, 1e6]           # lambda >= 1e5 já satura
 DEFAULT_L2S = [1e-3, 1e-2, 1e-1]
 
 

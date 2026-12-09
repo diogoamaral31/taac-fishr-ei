@@ -1,38 +1,35 @@
-# Estudo de ruído de etiqueta (exploratório, posterior ao pré-registo)
+# Label-noise study and correction of the method
 
-Hipótese: o Fishr-EI funciona onde não há etiquetas trocadas, porque o critério de variância
-também agrupa as etiquetas trocadas (no Colored MNIST o grupo pequeno junta-as e o Fishr colapsa).
-Teste: o mesmo protocolo da grelha principal do Waterbirds em mais datasets, com ruído injetado
-nas etiquetas de treino (η = 0, 0.05, 0.10, 0.25; validação e teste limpos).
+The study tests whether the presence of incorrect labels explains the failure of Fishr-EI (Section 9 of the report). The protocol of Waterbirds is repeated on four datasets, with 0%, 5%, 10% or 25% of incorrect labels in the training set. The validation and test sets are not modified. The study is exploratory.
 
-| dataset | tipo | atalho | métrica |
+| Dataset | Task | Spurious feature | Metric |
 |---|---|---|---|
-| Waterbirds | imagens, binário | fundo | worst-group |
-| CelebA | imagens, binário | género (loiro) | worst-group |
-| CivilComments (WILDS) | texto, binário | menção de identidade (tóxico) | worst-group |
-| PACS, VLCS (DomainBed, do artigo do Fishr) | imagens, 7 e 5 classes, 4 domínios | domínio | exatidão no domínio deixado de fora |
+| Waterbirds | landbird or waterbird | background | worst-group accuracy |
+| CelebA | blond hair | gender | worst-group accuracy |
+| CivilComments | toxicity | mention of an identity group | worst-group accuracy |
+| PACS | seven object classes | visual style (domain) | accuracy on the held-out domain |
 
-## Correr no Windows (ambiente conda `rocm`), por ordem
-1. `noise_study\1_instalar.bat`: instala `requirements_noise.txt` e o `wilds` sem dependências (não toca no PyTorch ROCm).
-2. `noise_study\2_preparar_datasets.bat`: descarrega e extrai as features (log em `logs\prepare.log`).
-3. `noise_study\3_teste_rapido.bat`: o mesmo pipeline da noite com poucos exemplos e 2 seeds, 4 trabalhos em paralelo na GPU. Tem de acabar sem falhas.
-4. `noise_study\4_correr_noite.bat`: 18 trabalhos por prioridade.
+PACS was not executed with 5% of incorrect labels, to limit the computational cost. The code also supports VLCS, which was not available for download.
 
-## O que cada trabalho faz (`run_job.py`)
-ERM de referência com as etiquetas com ruído, 5 divisões (true, random, erm_errors, eiil, fishr_ei),
-Fishr com a grelha λ × ℓ2 inteira treinada em paralelo na GPU (`trainer.py`, equivalente configuração
-a configuração a `waterbirds/train_last_layer.train_one`), escolha na validação, 10 seeds.
-Diagnóstico por divisão (etiquetas trocadas no grupo pequeno e no grande, pureza, concordância com
-a divisão pelos erros) e figura do mecanismo (`mechanism.py`: resíduos, heatmap de h, penalização vs
-confiança).
+## Execution
 
-## Análises (`summarize.py`, refeito depois de cada trabalho)
-T1 tabela com IC 95% e gap closed; H1 regra do Checkpoint 2 (Wilcoxon + Holm); H2 o grupo pequeno
-concentra as trocadas?; H3 vantagem sobre random vs gap de ruído e vs pureza (Spearman); H4 o ruído
-tira a vantagem?; família secundária; XAI por árvore de profundidade 2. Saída:
-`results\noise_study\summary.md` e figuras.
+The recommended procedure is `python run_all.py waterbirds noise_data noise_study`, followed by `python run_all.py cmnist cmnist_lambda repair` (see [`SETUP.md`](../SETUP.md)), which executes the following scripts in a separate folder.
 
-## À prova de erros
-Cada trabalho num processo próprio, com limite de tempo e até 2 repetições (retoma nas seeds feitas);
-cada seed e cada divisão em try/except; escrita atómica; datasets sem features são saltados.
-Logs: `logs\orchestrator.log`, `logs\status.json`, `logs\jobs\<trabalho>.log`, `results\noise_study\<trabalho>\run.log`.
+| Script | Function |
+|---|---|
+| `prepare.py` | downloads the datasets and extracts the features |
+| `orchestrate.py` | executes all settings, one process per setting; an interrupted execution can be resumed |
+| `run_job.py` | executes one setting: reference model, five splits, training, selection on validation data and diagnostics |
+| `trainer.py` | trains all combinations of λ and weight decay simultaneously on the GPU |
+| `mechanism.py` | computes the correlation between the criterion and the error of the reference model |
+| `summarize.py` | computes the tables and the tests of hypotheses H1 to H4 |
+| `repair.py`, `analyze_extra.py` | correction of the method (Section 9.4 of the report) and its analysis |
+
+## Hypotheses
+
+| Hypothesis | Statement | File in `results/noise_study/` |
+|---|---|---|
+| H1 | Fishr-EI is significantly better than EIIL and the ERM-error split (success criterion) | `H1_rule.csv` |
+| H2 | the incorrect labels are concentrated in the small group | `H2_mechanism.csv` |
+| H3 | the difference in noise between the groups predicts the advantage over the random split | `H3_points.csv` |
+| H4 | incorrect labels remove the advantage over the random split | `H4_noise_effect.csv` |

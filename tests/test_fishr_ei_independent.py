@@ -1,4 +1,4 @@
-"""Testes do verificador independente (rondas 1 e 2) para shared/fishr_ei.py.
+"""Testes independentes de shared/fishr_ei.py.
 
 Não reutiliza helpers dos testes do autor. Implementa a matemática da especificação
 de raiz (h~, D(q), força bruta) e compara com o código.
@@ -13,15 +13,15 @@ import warnings
 import numpy as np
 import pytest
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 import shared.fishr_ei as fe  # noqa: E402
 
-RESULTS = {}  # números reportados no relatório (impressos com -s)
+RESULTS = {}  # números impressos com -s
 
 
 # --------------------------------------------------------------------------- #
-# implementação de referência do verificador (a partir da especificação)
+# implementação de referência (a partir da especificação)
 def ref_h_tilde(g):
     g = np.asarray(g, dtype=np.float64)
     n, d = g.shape
@@ -91,7 +91,7 @@ def test_D_formula_and_identity():
         D = ref_D(ht, q)
         np.testing.assert_allclose(D, (2 / 400) * (q @ ht), atol=1e-12)
         assert fe.fishr_ei_objective(ht, q) == pytest.approx(D @ D, rel=1e-10, abs=1e-300)
-        # identidade do verificador: D = 2 pi_A pi_B (m_A - m_B), m = média de h no grupo
+        # identidade: D = 2 pi_A pi_B (m_A - m_B), m = média de h no grupo
         if 0 < q.sum() < 400:
             h = (g - g.mean(0)) ** 2
             pa = q.mean()
@@ -243,7 +243,7 @@ def test_degenerate_inputs_do_not_crash():
         warnings.simplefilter("always")
         q, split, info = fe.infer_envs(g, None, n_steps=10, seed=0, return_info=True)
     assert info["objective"] == 0.0
-    assert info["converged"] is True  # ronda 2: u = 0 é ponto fixo
+    assert info["converged"] is True  # u = 0 é ponto fixo
     assert any("colapso" in str(x.message) for x in w)
     assert q.dtype == np.float32 and split.dtype == np.int8
     # N = 2
@@ -404,9 +404,9 @@ def test_error_split_logits_handled():
 
 
 # --------------------------------------------------------------------------- #
-# ronda 2
+# escala dos gradientes e casos degenerados
 def test_small_scale_gradients_same_result():
-    """Problema 1 da ronda 1: com g*1e-5 (e g/N, escala do BackPACK sem reescala) a divisão
+    """Com g*1e-5 (e g/N, escala do BackPACK sem reescala) a divisão
     tem de ser a mesma (a menos da troca de rótulos) e o objetivo escala exatamente com c^4."""
     rng = np.random.default_rng(700)
     for case in range(20):

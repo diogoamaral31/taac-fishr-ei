@@ -1,115 +1,101 @@
-# Setup: installing, downloading and running
+# Installation and execution
 
-**To read the project you need to install nothing.** The notebooks in `notebooks/` are already executed and all our results are saved in `results/`. This page is for running the experiments again.
+The notebooks are distributed with their outputs, so **no installation is required to read the project**. This document describes how to execute the experiments.
 
-| You want to | Do this | Time | Download |
+| Objective | Procedure | Duration | Download |
 |---|---|---|---|
-| read the report | open `notebooks/TAAC_FishrEI_final.ipynb` | none | none |
-| rebuild its tables and figures | install (step 1), then *Run all* in that notebook | under 1 min, CPU | none |
-| **see the method run** | install (step 1), then `notebooks/TAAC_FishrEI_run.ipynb` or `RUN_ALL.bat` | **2 min, GPU** | **12 MB** |
-| run everything | the same, with the full steps on (step 4) | most of a day, GPU | several GB |
+| Read the report | open `notebooks/TAAC_FishrEI_final.ipynb` | – | none |
+| Regenerate its tables and figures | Section 1, then *Run all* in that notebook | less than 1 min, CPU | none |
+| **Execute the method** | Section 1, then `notebooks/TAAC_FishrEI_run.ipynb` or `RUN_ALL.bat` | **2 min, GPU** | **12 MB** |
+| Repeat the complete study | Sections 1 and 4 | most of a day, GPU | several GB |
 
-## Why we do not ask you to run everything
+**Computational cost.** The complete study trains several hundred models on five datasets, with 10 seeds each. On an AMD RX 9070 XT graphics card it requires approximately 8 hours for Colored MNIST, Waterbirds and the additional experiments, and one night for the noise study. Execution on a CPU is not practical. The datasets, the extracted features and the models occupy approximately 20 GB. For this reason, the results are distributed with the code, together with a two-minute test that executes the complete method on one case.
 
-The full study trains **several hundred models** on five datasets, with 10 seeds each:
+## 1. Installation
 
-* **Time.** About 8 hours for Colored MNIST, Waterbirds and the extra experiments, plus one night for the four-dataset noise study, on an AMD RX 9070 XT. A CPU is not practical.
-* **Size.** Four image and text datasets have to be downloaded, and every example goes once through a pretrained network. The data, the extracted features and the saved models take about 20 GB of disk.
+Python 3.12 was used. The commands are executed in a terminal opened in this folder (on Windows, the *Anaconda Prompt*).
 
-So we deliver the results, the code that made them, and a 2-minute test that runs the whole method on one case.
-
-## 1. Install (once)
-
-Python 3.12 is what we used. Open a terminal in this folder (on Windows, the *Anaconda Prompt*).
-
-**a) Create and activate the environment**
+**a) Environment**
 
 ```
 conda env create -f environment.yml
 conda activate taac-fishr-ei
 ```
 
-Without conda: `python -m venv .venv`, then `.venv\Scripts\activate`.
+Without conda: `python -m venv .venv`, followed by `.venv\Scripts\activate`.
 
-**b) Install PyTorch, one line, according to your graphics card**
+**b) PyTorch**, according to the graphics card
 
-| Card | Command |
+| Graphics card | Command |
 |---|---|
 | NVIDIA | `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126` |
-| none (quick test only, slow) | `pip install torch torchvision` |
-| AMD | follow AMD's ROCm instructions for your system; we used PyTorch 2.9 with ROCm 7.2 |
+| None (two-minute test only, slower) | `pip install torch torchvision` |
+| AMD | according to the ROCm documentation; PyTorch 2.9 with ROCm 7.2 was used |
 
-**c) Install the rest**
+**c) Remaining packages**
 
 ```
 pip install -r requirements.txt
 ```
 
-**d) Check**
+**d) Verification**
 
 ```
 python run_all.py check
 ```
 
-It prints the Python and PyTorch versions, the GPU it found, any missing package and the steps already done.
+This command reports the versions of Python and PyTorch, the graphics card detected, any missing package and the steps already executed.
 
-## 2. Quick test (2 minutes)
+## 2. Two-minute test
 
-Any one of these:
+The test is started in any of the following ways:
 
-* open `notebooks/TAAC_FishrEI_run.ipynb` and *Run all*;
+* *Run all* in `notebooks/TAAC_FishrEI_run.ipynb`;
 * `python run_all.py quick`;
-* double-click `RUN_ALL.bat` (Windows, if `python` is the one of step 1; otherwise call it from the Anaconda Prompt).
+* `RUN_ALL.bat` (Windows). If double-clicking does not find the environment of Section 1, the file should be called from the Anaconda Prompt.
 
-It downloads MNIST, trains the reference model, builds the five splits for one seed of Colored MNIST, trains Fishr on each and prints the result next to ours.
+It downloads MNIST, trains the reference model, infers the five splits for one seed of Colored MNIST, trains Fishr on each split and displays the results next to the saved ones.
 
-**Nothing overwrites our results.** The code is copied to a new folder, `taac_run`, next to this one, and data and results go there. To put it elsewhere, set `TAAC_WORK`. Delete the folder when you are done.
+**The saved results are never overwritten.** The code is copied to a new folder, `taac_run`, located next to this one, where all data and results are stored. The variable `TAAC_WORK` sets a different location. The folder can be deleted after use.
 
-## 3. Downloads
+## 3. Datasets
 
-They are **automatic**: each step fetches what it needs, once, into `taac_run/data`. No account is needed.
+The downloads are automatic. Each step obtains the files it requires and stores them in `taac_run/data`. No account is needed.
 
-| Dataset | From | Download (approx.) | Fetched by the step |
+| Dataset | Source | Approximate size | Step |
 |---|---|---|---|
-| MNIST (for Colored MNIST) | torchvision | 12 MB | `quick`, `cmnist` |
+| MNIST (Colored MNIST) | torchvision | 12 MB | `quick`, `cmnist` |
 | Waterbirds | WILDS | 1 GB | `waterbirds` |
 | CelebA | WILDS | 1.3 GB | `noise_data` |
 | CivilComments | WILDS | 90 MB | `noise_data` |
 | PACS | Hugging Face | 200 MB | `noise_data` |
-| ResNet-50 and DistilBERT (pretrained) | torchvision, Hugging Face | 400 MB | `waterbirds`, `noise_data` |
+| ResNet-50 and DistilBERT (pretrained models) | torchvision, Hugging Face | 400 MB | `waterbirds`, `noise_data` |
 
-A sixth dataset we considered, VLCS, could not be downloaded (the public link is blocked), so it is not in the study.
+A further dataset, VLCS, was considered but is not included, because its public link is not available.
 
-## 4. Run everything
+## 4. Complete study
 
-`python run_all.py all`, or `RUN_ALL.bat all`, or the last part of the run notebook. Steps can also be run one at a time, for instance `python run_all.py cmnist`. An interrupted step can be started again: the long ones continue where they stopped.
+All experiments are executed with `python run_all.py all`, with `RUN_ALL.bat all` or from the last part of the execution notebook. A single step is executed by name, for example `python run_all.py cmnist`. An interrupted step can be restarted, and the longer ones resume from the point of interruption.
 
-| Step | What it does | Report section | Time on our GPU |
+| Step | Content | Section of the report | Duration |
 |---|---|---|---|
-| `cmnist` | Colored MNIST: 3 noise levels, 5 splits, 10 seeds; XAI; failure diagnostic | 6 to 8 | 2 h 30 |
-| `cmnist_lambda` | Colored MNIST with other values of $\lambda$ | 8.4 | 1 h 15 |
-| `waterbirds` | Waterbirds: features, 7 methods, 10 seeds, controls, XAI | 6 and 7 | 1 h + download |
-| `noise_data` | downloads CelebA, CivilComments and PACS, extracts features | 9 | 1 to 2 h + download |
-| `noise_study` | 4 datasets, up to 4 noise levels, 10 seeds | 9 | one night |
-| `repair` | removing the suspicious examples first | 9.4 | 1 h 45 |
+| `cmnist` | Colored MNIST: main results, explanations and diagnostic | 6 to 8 | 2 h 30 |
+| `cmnist_lambda` | Colored MNIST: values of λ | 8.4 | 1 h 15 |
+| `waterbirds` | Waterbirds: features, main results, controls and explanations | 6 and 7 | 1 h + download |
+| `noise_data` | preparation of CelebA, CivilComments and PACS | 9 | 1 to 2 h + download |
+| `noise_study` | noise study: four datasets, 15 settings | 9 | one night |
+| `repair` | correction of the method | 9.4 | 1 h 45 |
 
-At the end it prints your numbers next to ours. They will be close, not identical: the Fishr penalty is multiplied by about 90,000, which amplifies the rounding differences between graphics cards. The *true environments* and *random split* rows are the stable ones.
+At the end, the results are displayed next to the saved ones. Small differences are expected: on Colored MNIST, the Fishr penalty is multiplied by approximately 91,000, which amplifies the rounding differences between graphics cards. The results of the true environments and of the random split are the most stable.
 
-## 5. The .bat files
+## 5. Troubleshooting
 
-| File | What it does |
+| Message or problem | Solution |
 |---|---|
-| `RUN_ALL.bat` | **start here.** Double-click: the 2-minute test. `RUN_ALL.bat all`: everything. `RUN_ALL.bat waterbirds`: one step |
-| `noise_study/1_instalar.bat` to `4_correr_noite.bat` | the four files we used ourselves for the noise study: install, download, a test on tiny data, the full night. They cover **only** section 9, and need `set TAAC_DATA=<folder for the data>` first. They work inside this folder, where our results already exist, so file 4 skips what is done |
-
-## 6. If something fails
-
-| Message | What to do |
-|---|---|
-| `GPU: none (slow)` but there is an NVIDIA card | PyTorch was installed without GPU support: `pip uninstall torch torchvision`, then step 1b again |
-| `No module named ...` | the environment is not active (`conda activate taac-fishr-ei`) or step 1c is missing |
-| `'noise_study' needs 'noise_data' first` | run the step it names, or `python run_all.py all` |
-| `AttributeError` or `ImportError` inside `wilds` | pandas 3 was installed: `pip install "pandas<3"` |
-| a download stops halfway | run the same step again |
-| the notebook uses another Python | *Kernel > Change kernel*, or set `TAAC_PYTHON` to the path of the right `python.exe` |
-| you want to start from zero | delete the `taac_run` folder |
+| `GPU: none (slow)` on a computer with an NVIDIA card | PyTorch was installed without GPU support: `pip uninstall torch torchvision`, followed by step 1b |
+| `No module named ...` | activate the environment (`conda activate taac-fishr-ei`) or repeat step 1c |
+| `'noise_study' needs 'noise_data' first` | execute the step indicated, or `python run_all.py all` |
+| `AttributeError` or `ImportError` in `wilds` | an incompatible version of pandas is installed: `pip install "pandas<3"` |
+| Interrupted download | execute the same step again |
+| The notebook uses a different Python | *Kernel > Change kernel*, or set `TAAC_PYTHON` to the path of the correct `python.exe` |
+| Restart from the beginning | delete the folder `taac_run` |

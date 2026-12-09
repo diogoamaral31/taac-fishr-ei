@@ -1,9 +1,0 @@
-dataset,setting,family,a,b,n,mean_a,mean_b,mean_diff,statistic,p,min_p,p_holm,significant,a_better,metric
-cmnist,0.05,primary,fishr_ei,eiil,10,0.57505,0.40392,0.17113,2.0,0.005859375,0.001953125,0.03515625,True,True,test_acc
-cmnist,0.05,primary,fishr_ei,erm_errors,10,0.57505,0.38786,0.18719,5.0,0.01953125,0.001953125,0.09765625,False,False,test_acc
-cmnist,0.1,primary,fishr_ei,eiil,10,0.5347700000000001,0.53252,0.0022500000000000076,12.0,0.130859375,0.001953125,0.392578125,False,False,test_acc
-cmnist,0.1,primary,fishr_ei,erm_errors,10,0.5347700000000001,0.49218,0.04259,21.0,0.556640625,0.001953125,0.556640625,False,False,test_acc
-cmnist,0.25,primary,fishr_ei,eiil,10,0.5197299999999999,0.61569,-0.09596000000000002,5.0,0.01953125,0.001953125,0.09765625,False,False,test_acc
-cmnist,0.25,primary,fishr_ei,erm_errors,10,0.5197299999999999,0.57268,-0.05295000000000001,13.0,0.16015625,0.001953125,0.392578125,False,False,test_acc
-waterbirds,default,primary,fishr_ei,eiil,10,0.7308661955778437,0.679290465631929,0.051575729945914583,1.0,0.00390625,0.001953125,0.0078125,True,True,worst_group_acc
-waterbirds,default,primary,fishr_ei,erm_errors,10,0.7308661955778437,0.6662591955571211,0.0646070000207224,1.0,0.00390625,0.001953125,0.0078125,True,True,worst_group_acc

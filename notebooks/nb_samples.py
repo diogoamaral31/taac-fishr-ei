@@ -111,7 +111,7 @@ def selections(name, root=None, k=4):
         ident = df.text.str.contains(IDENTITY_WORDS, case=False, regex=True).values
         sel = {"small group, against the shortcut (captured)": pick((q == 1) & (df.minority == 1).values & ok & ident, 2, 1),
                "large group, against the shortcut (missed)": pick((q == 0) & (df.minority == 1).values & ok & ident, 2, 2),
-               "small group, ordinary comment (pulled in)": pick((q == 1) & (df.minority == 0).values & ok & ~ident, 2, 3)}
+               "small group, ordinary comment (included)": pick((q == 1) & (df.minority == 0).values & ok & ~ident, 2, 3)}
     return df, sel
 
 
@@ -165,7 +165,7 @@ def text_table(df, rows):
     out = []
     for name, idx in rows.items():
         for i in idx:
-            out.append({"where Fishr-EI put it": name, "toxic?": "yes" if df.y.iloc[i] else "no",
+            out.append({"assignment by Fishr-EI": name, "toxic?": "yes" if df.y.iloc[i] else "no",
                         "mentions an identity group?": "yes" if df.a.iloc[i] else "no", "comment": str(df.text.iloc[i]).replace("\n", " ")})
     return pd.DataFrame(out)
 
@@ -184,7 +184,7 @@ def build_wilds(root=None):
             _, flip = split_of("waterbirds_noise0.10")
             label = lambda d, i: (f"label flipped to {'landbird' if d.y.iloc[i] else 'waterbird'}" if flip[i] and i in rows.get(
                 "10% noise, small group: flipped labels", []) else wilds_label(d, i))
-        image_gallery(df, rows, f"{nice}: what Fishr-EI's split put where (one seed, no injected noise)", f"{name}_inside_split.png",
+        image_gallery(df, rows, f"{nice}: examples by group of the split of Fishr-EI (one seed, no injected noise)", f"{name}_inside_split.png",
                       caption="Small group = Fishr-EI's smaller inferred environment. Minority = the spurious attribute disagrees with the label.",
                       label_fn=label)
     df = wilds_train("civilcomments", root)
@@ -260,7 +260,7 @@ def build_cmnist(mnist_root=None, noise=0.05, k=8):
         strip(axes[r], tr["x"], idx, lab(ytr, dtr))
         axes[r, 0].text(-0.1, 0.5, textwrap.fill(name, 24), transform=axes[r, 0].transAxes, ha="right", va="center", fontsize=9.5,
                         color=RUST if "flipped" in name else INK)
-    fig.suptitle("Colored MNIST, noise 0.05: what Fishr-EI's split put where", x=0.01, ha="left", fontsize=11, weight="bold")
+    fig.suptitle("Colored MNIST, noise 0.05: examples by group of the split of Fishr-EI", x=0.01, ha="left", fontsize=11, weight="bold")
     fig.tight_layout(rect=(0.2, 0, 1, 0.95)); fig.savefig(OUT / "cmnist_inside_split.png", dpi=150, bbox_inches="tight"); plt.close(fig)
     # compact version for the slides: fewer digits, larger labels, no title
     short = {"small group: flipped label": "small group:\nflipped label", "small group: clean label, colour disagrees": "small group:\ncolour ≠ label",

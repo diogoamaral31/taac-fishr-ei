@@ -1,8 +1,0 @@
-setting,método,exatidão,worst-group,pureza,G,p ajustado,família,n
-default,ERM (referência),0.947 ± 0.001,0.608 ± 0.006,-,-,0.0371,secundária,10
-default,ERM controlo (passo 300),0.936 ± 0.001,0.495 ± 0.011,-,-,0.0371,secundária,10
-default,"Fishr, divisão aleatória",0.957 ± 0.001,0.667 ± 0.013,0.502,-,0.0371,secundária,10
-default,"Fishr, erros do ERM",0.940 ± 0.002,0.666 ± 0.026,0.951,-0.02,0.0078,principal,10
-default,"Fishr, EIIL",0.953 ± 0.001,0.679 ± 0.023,0.926,0.43,0.0078,principal,10
-default,"Fishr, Fishr-EI (nossa)",0.931 ± 0.003,0.731 ± 0.008,0.899,2.23,-,,10
-default,"Fishr, ambientes verdadeiros",0.956 ± 0.001,0.696 ± 0.020,0.520,-,0.0820,secundária,10
